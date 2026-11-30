@@ -116,8 +116,9 @@ return [
     | systems in place to revoke the token if necessary.
     |
     */
-
+    //assign  the access Token validaity
     'refresh_iat' => env('JWT_REFRESH_IAT', false),
+    //refresh token valid time  20160-14 days
     'refresh_ttl' => (int) env('JWT_REFRESH_TTL', 20160),
 
     /*

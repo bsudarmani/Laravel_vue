@@ -1,82 +1,106 @@
 <?php
-
 namespace App\Http\Controllers;
-
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use App\Models\User;
+use PHPOpenSourceSaver\JWTAuth\Exceptions\JWTException;
 
 class AuthController extends Controller
 {
-    //register
+    // EMPLOYEE REGISTER
     public function register(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
-            'password' => 'required|string|min:8|confirmed',
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => $validated['password'],
+            'role' => 'employee',
         ]);
 
         return response()->json([
-            'message' => 'Registration successful!',
-            'user' => $user->only(['id', 'name', 'email']),
+            'message' => 'Employee registered successfully!',
+            'user' => $user->only([
+                'id', 'name', 'email', 'role'
+            ]),
         ], 201);
     }
 
+    // LOGIN
     public function login(Request $request)
     {
         $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|string',
+            'email' => ['required', 'email'],
+            'password' => ['required', 'string'],
         ]);
 
+        $guard = Auth::guard('api');
 
-        if (!$token = Auth::guard('api')->attempt($credentials)) {
+        $token = $guard->attempt($credentials);
+
+        if (!$token) {
             return response()->json([
-                'message' => 'Invalid email or password',
+                'message' => 'Invalid email or password.',
             ], 401);
         }
 
-        $user = Auth::guard('api')->user();
+        $user = $guard->user();
 
         return response()->json([
             'message' => 'Login successful!',
             'access_token' => $token,
-            'token_type' => 'bearer',
-            'expires_in' => Auth::guard('api')->factory()->getTTL() * 60,
-            'user' => $user->only(['id', 'name', 'email']),
+            'token_type' => 'Bearer',
+            'expires_in' => $guard->factory()->getTTL() * 60,
+
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+            ],
         ]);
     }
 
+    // CURRENT LOGGED-IN USER
     public function me()
     {
-        $user=Auth::guard('api')->user();
+        $user = Auth::guard('api')->user();
+
         return response()->json([
-            'user'=>$user->only(['id','name','email'])
+            'user' => $user->only([
+                'id', 'name', 'email', 'role'
+            ]),
         ]);
     }
 
-     // REFRESH JWT
+    // REFRESH TOKEN
     public function refresh()
     {
-        $token = Auth::guard('api')->refresh();
+        try {
+            $guard = Auth::guard('api');
+            $token = $guard->refresh();
 
-        return response()->json([
-            'message' => 'Token refreshed successfully!',
-            'access_token' => $token,
-            'token_type' => 'bearer',
-            'expires_in' => Auth::guard('api')->factory()->getTTL() * 60,
-        ]);
+            return response()->json([
+                'message' => 'Token refreshed successfully!',
+                'access_token' => $token,
+                'token_type' => 'Bearer',
+                'expires_in' => $guard->factory()->getTTL() * 60,
+            ]);
+
+        } catch (JWTException $exception) {
+            return response()->json([
+                'message' => 'Token cannot be refreshed. Please login again.',
+            ], 401);
+        }
     }
 
-      public function logout()
+    // LOGOUT
+    public function logout()
     {
         Auth::guard('api')->logout();
 
@@ -84,5 +108,4 @@ class AuthController extends Controller
             'message' => 'Logout successful!',
         ]);
     }
-
 }
