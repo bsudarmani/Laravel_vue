@@ -23,6 +23,29 @@ const loading = ref(false)
 const error = ref('')
 const message = ref('')
 
+//format the date
+function formatDate(date) {
+    if (!date) return '-'
+
+    const dateOnly = date.split('T')[0]
+    const [year, month, day] = dateOnly.split('-')
+
+    return `${day}-${month}-${year}`
+}
+
+//format the time
+function formatTime(dateTime) {
+    if (!dateTime) return '-'
+
+    return new Date(dateTime).toLocaleTimeString('en-IN', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+        timeZone: 'Asia/Kolkata'
+    })
+}
+
+
 async function loadData(tab) {
     activeTab.value = tab
     loading.value = true
@@ -134,9 +157,9 @@ async function logout() {
                     class="btn btn-outline-primary w-100 p-3"
                     @click="loadData('profile')"
                 >
-                    <i class="bi bi-person"></i>
+                    <i class="bi bi-person fs-1"></i>
                     <br>
-                    My Profile
+                    <h6>My Profile</h6>
                 </button>
             </div>
 
@@ -145,19 +168,19 @@ async function logout() {
                     class="btn btn-outline-success w-100 p-3"
                     @click="loadData('tasks')"
                 >
-                    <i class="bi bi-list-task"></i>
+                    <i class="bi bi-list-task fs-1"></i>
                     <br>
-                    My Tasks
+                    <h6>My Tasks</h6>
                 </button>
             </div>
 
             <div class="col-md-4">
                 <button
                     class="btn btn-outline-info w-100 p-3"
-                    @click="loadData('ttendance')">
-                    <i class="bi bi-calendar-check"></i>
+                    @click="loadData('attendance')">
+                    <i class="bi bi-calendar-check fs-1"></i>
                     <br>
-                    View Attendance
+                    <h6>View Attendance</h6>
                 </button>
             </div>
 
@@ -238,7 +261,7 @@ async function logout() {
 
                     <p>
                         <strong>Due date:</strong>
-                        {{ task.due_date || 'Not specified' }}
+                        {{ formatDate(task.due_date) || 'Not specified' }}
                     </p>
 
                     <p>
@@ -307,9 +330,9 @@ async function logout() {
                                 v-for="record in attendance"
                                 :key="record.id"
                             >
-                                <td>{{ record.attendance_date }}</td>
-                                <td>{{ record.check_in || '-' }}</td>
-                                <td>{{ record.check_out || '-' }}</td>
+                                <td>{{ formatDate(record.attendance_date) }}</td>
+                                <td>{{ formatTime(record.check_in) || '-' }}</td>
+                                <td>{{ formatTime(record.check_out) || '-' }}</td>
                                 <td>{{ record.status }}</td>
                             </tr>
                         </tbody>

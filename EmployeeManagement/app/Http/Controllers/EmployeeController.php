@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Http\Request;
-use App\Models\User;
 
 class EmployeeController extends Controller
 {
@@ -20,7 +19,7 @@ class EmployeeController extends Controller
     }
 
     //Admin:get registered employees without profiles
-    public function avilableUsers()
+    public function availableUsers()
     {
         $users=User::where('role','employee')
         ->whereDoesntHave('employee')
@@ -31,34 +30,39 @@ class EmployeeController extends Controller
         ]);
     }
 
-    // ADMIN: CREATE EMPLOYEE
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'user_id' => ['required', 'exists:users,id', 'unique:employees,user_id'],
-            'department' => ['required', 'string', 'max:255'],
-            'designation' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:20'],
-            'salary' => ['required', 'numeric', 'min:0'],
-            'joining_date' => ['nullable', 'date'],
-            'status' => ['required', 'in:active,inactive'],
-        ]);
+   // Admin: Create employee profile
+public function store(Request $request)
+{
+    $validated = $request->validate([
+        'user_id' => 'required|exists:users,id',
+        'department' => 'required|string|max:255',
+        'designation' => 'required|string|max:255',
+        'phone' => 'nullable|string|max:20',
+        'salary' => 'required|numeric|min:0',
+        'joining_date' => 'nullable|date',
+    ]);
 
-        $user = User::findOrFail($validated['user_id']);
+    $user = User::findOrFail($validated['user_id']);
 
-        if ($user->role !== 'employee') {
-            return response()->json([
-                'message' => 'Selected user is not an employee.'
-            ], 422);
-        }
-
-        $employee = Employee::create($validated);
-
+    if ($user->role !== 'employee') {
         return response()->json([
-            'message' => 'Employee profile created successfully!',
-            'employee' => $employee->load('user')
-        ], 201);
+            'message' => 'Selected user is not an employee.'
+        ], 422);
     }
+
+    if ($user->employee()->exists()) {
+        return response()->json([
+            'message' => 'Employee profile already exists.'
+        ], 422);
+    }
+
+    $employee = Employee::create($validated);
+
+    return response()->json([
+        'message' => 'Employee profile created successfully.',
+        'employee' => $employee->load('user')
+    ], 201);
+}
 
     // ADMIN: VIEW SINGLE EMPLOYEE
     public function show(string $id)
@@ -104,21 +108,21 @@ class EmployeeController extends Controller
         ]);
     }
 
-    // EMPLOYEE: VIEW OWN PROFILE
-    public function myProfile(Request $request)
-    {
-        $employee = Employee::with('user')
-            ->where('user_id', $request->user()->id)
-            ->first();
+  // Employee: View own profile
+public function myProfile(Request $request)
+{
+    $employee = Employee::with('user')
+        ->where('user_id', $request->user()->id)
+        ->first();
 
-        if (!$employee) {
-            return response()->json([
-                'message' => 'Employee profile not found.'
-            ], 404);
-        }
-
+    if (!$employee) {
         return response()->json([
-            'employee' => $employee
-        ]);
+            'message' => 'Employee profile not found. Contact admin.'
+        ], 404);
     }
+
+    return response()->json([
+        'employee' => $employee
+    ]);
+}
 }
