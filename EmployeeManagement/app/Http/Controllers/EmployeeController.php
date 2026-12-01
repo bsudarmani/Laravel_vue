@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Http\Request;
+use App\Http\Requests\StoreEmployeeRequest;
+use App\Http\Resources\EmployeeResource;
 
 class EmployeeController extends Controller
 {
-    // ADMIN: VIEW ALL EMPLOYEES
+    //ADMIN: VIEW ALL EMPLOYEES
     public function index()
     {
         $employees = Employee::with('user')->latest()->get();
@@ -17,6 +19,11 @@ class EmployeeController extends Controller
             'employees' => $employees
         ]);
     }
+    // public function index()
+    // {
+    //     $employees=Employee::with('user')->latest()->get();
+    //     return EmployeeResource::collection($employees);
+    // }
 
     //Admin:get registered employees without profiles
     public function availableUsers()
@@ -31,16 +38,10 @@ class EmployeeController extends Controller
     }
 
    // Admin: Create employee profile
-public function store(Request $request)
+public function store(StoreEmployeeRequest $request)
 {
-    $validated = $request->validate([
-        'user_id' => 'required|exists:users,id',
-        'department' => 'required|string|max:255',
-        'designation' => 'required|string|max:255',
-        'phone' => 'nullable|string|max:20',
-        'salary' => 'required|numeric|min:0',
-        'joining_date' => 'nullable|date',
-    ]);
+    $validated = $request->validated();
+
 
     $user = User::findOrFail($validated['user_id']);
 
@@ -65,13 +66,19 @@ public function store(Request $request)
 }
 
     // ADMIN: VIEW SINGLE EMPLOYEE
-    public function show(string $id)
+    public function show(Employee $employee)
     {
-        $employee = Employee::with('user')->findOrFail($id);
+        // $employee = Employee::with('user')->findOrFail($id);
 
-        return response()->json([
-            'employee' => $employee
-        ]);
+        // return response()->json([
+        //     'employee' => $employee
+        // ]);
+
+         $this->authorize('view',$employee);
+
+         return response()->json([
+            'employee'=>$employee->load('user')
+         ]);
     }
 
     // ADMIN: UPDATE EMPLOYEE

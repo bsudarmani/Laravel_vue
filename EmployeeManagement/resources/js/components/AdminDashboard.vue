@@ -45,7 +45,7 @@ function getToken() {
     return localStorage.getItem('access_token')
 }
 
-//fomat the date
+//format the date
 function formatDate(date) {
     if (!date) return '-'
 
@@ -647,7 +647,7 @@ async function createTask() {
                             :key="record.id"
                         >
                             <td>{{ record.user?.name }}</td>
-                            <td>{{ record.attendance_date }}</td>
+                            <td>{{ formatDate(record.attendance_date) }}</td>
                             <td>{{ formatTime(record.check_in) }}</td>
                             <td>{{ formatTime(record.check_out) }}</td>
                             <td>{{ record.status }}</td>
